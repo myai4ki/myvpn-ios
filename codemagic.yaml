@@ -56,9 +56,3 @@ workflows:
           ls -lh build/MyVPN-unsigned.ipa
     artifacts:
       - build/MyVPN-unsigned.ipa
-    publishing:
-      email:
-        recipients: []
-        notify:
-          success: false
-          failure: false
