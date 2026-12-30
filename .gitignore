@@ -1,0 +1,19 @@
+# Xcode generated project & user state
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+*.xccheckout
+*.moved-aside
+DerivedData/
+build/
+.DS_Store
+
+# Signing & secrets
+*.p12
+*.mobileprovision
+*.cer
+*.keychain
+
+# SwiftPM
+.swiftpm/
+.build/
