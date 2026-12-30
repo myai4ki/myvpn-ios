@@ -1,0 +1,64 @@
+workflows:
+  build-unsigned-ipa:
+    name: Build Unsigned IPA (iOS arm64)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+      vars:
+        XCODE_PROJECT: "MyVPN.xcodeproj"
+        XCODE_SCHEME: "VPNApp"
+    scripts:
+      - name: Install XcodeGen
+        script: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Show branding config
+        script: cat Config.xcconfig
+
+      - name: Generate Xcode project
+        script: xcodegen generate
+
+      - name: Build unsigned Release app
+        script: |
+          set -o pipefail
+          xcodebuild \
+            -project "$XCODE_PROJECT" \
+            -scheme "$XCODE_SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            ONLY_ACTIVE_ARCH=NO \
+            build
+
+      - name: Package IPA
+        script: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/MyVPN.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "ERROR: Built .app not found at $APP_PATH"
+            ls -la build/DerivedData/Build/Products/Release-iphoneos/ || true
+            exit 1
+          fi
+          mkdir -p build/ipa/Payload
+          cp -R "$APP_PATH" build/ipa/Payload/
+          find build/ipa/Payload -name "embedded.mobileprovision" -delete
+          cd build/ipa
+          zip -qry ../MyVPN-unsigned.ipa Payload
+          cd ../..
+          ls -lh build/MyVPN-unsigned.ipa
+    artifacts:
+      - build/MyVPN-unsigned.ipa
+    publishing:
+      email:
+        recipients: []
+        notify:
+          success: false
+          failure: false
